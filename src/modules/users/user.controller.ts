@@ -6,16 +6,17 @@ import {
   validateSearchQuery,
 } from "./user.validation.js";
 
-// GET /users?name=&email=
+// GET /users?search=&name=&email=
 const getUsers = async (req: Request, res: Response) => {
   const error = validateSearchQuery(req.query);
   if (error) return res.status(400).json({ ok: false, message: error });
 
-  const { name, email } = req.query as {
+  const { search, name, email } = req.query as {
+    search?: string | undefined;
     name?: string | undefined;
     email?: string | undefined;
   };
-  const users = await userService.getUsers({ name, email });
+  const users = await userService.getUsers({ search, name, email });
   return res.status(200).json({ ok: true, data: users });
 };
 

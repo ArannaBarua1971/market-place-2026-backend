@@ -23,4 +23,4 @@ export interface IUser {
   updatedAt: Date;
 }
 
-export const userCollection = db.collection<IUser>("users")
+export const userCollection = db.collection<IUser>("user")

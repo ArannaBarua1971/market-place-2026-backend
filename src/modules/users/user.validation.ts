@@ -13,12 +13,15 @@ export const parseUserId = (value: unknown): ParsedId => {
   return { userId: value };
 };
 
-// name and email are optional search strings; anything else is rejected.
+// search, name and email are optional search strings; anything else is rejected.
 export const validateSearchQuery = (query: unknown): string | null => {
   if (typeof query !== "object" || query === null) {
     return "invalid query";
   }
-  const { name, email } = query as Record<string, unknown>;
+  const { search, name, email } = query as Record<string, unknown>;
+  if (search !== undefined && typeof search !== "string") {
+    return "search must be a string";
+  }
   if (name !== undefined && typeof name !== "string") {
     return "name must be a string";
   }
