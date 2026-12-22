@@ -23,10 +23,11 @@ export interface IListing {
   description: string;
   images: string[];
   price: number;
-  categoryId: ObjectId;
+  // ids arrive from the frontend as strings (see frontend/src/lib/type.ts)
+  categoryId: string;
   condition: ListingCondition;
   location: string;
-  sellerId: ObjectId;
+  sellerId: string;
   status: ListingStatus;
   isFeatured: boolean;
   views: number;
@@ -34,4 +35,4 @@ export interface IListing {
   updatedAt: Date;
 }
 
-export const productCollection=db.collection("products")
+export const productCollection = db.collection<IListing>("products")
