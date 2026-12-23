@@ -4,6 +4,7 @@ import { CategoryRouter } from "../modules/categories/category.route.js";
 import { UserRouter } from "../modules/users/user.route.js";
 import { SellerApplicationRouter } from "../modules/seller-applications/seller-application.route.js";
 import { OrderRouter } from "../modules/orders/order.route.js";
+import { PaymentRouter } from "../modules/payments/payment.route.js";
 export const apiRouter=Router()
 
 apiRouter.use("/products",product);
@@ -11,3 +12,4 @@ apiRouter.use("/category",CategoryRouter);
 apiRouter.use("/users",UserRouter);
 apiRouter.use("/seller-applications",SellerApplicationRouter);
 apiRouter.use("/orders",OrderRouter);
+apiRouter.use("/payment",PaymentRouter);

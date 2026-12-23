@@ -1,9 +1,11 @@
 import express, { type Request, type Response } from "express"
 import cors from "cors"
 import { apiRouter } from "./routes.ts/index.js";
+import stripe from "stripe";
 const app = express()
 export const port = 5000
 
+export const Stripe = new stripe(process.env.STRIPE_SECRET_KEY as string);
 app.use(cors());
 app.use(express.json())
 
