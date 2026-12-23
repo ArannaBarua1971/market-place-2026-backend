@@ -29,6 +29,18 @@ const getProducts = async (req: Request, res: Response) => {
   }
   return res.status(200).json({ ok: true, data: data.data });
 };
+const getProductsDetails = async (req: Request, res: Response) => {
+  const id = parseListingId(req.params.listingId);
+
+  if ("error" in id) {
+    return res.status(400).json({ ok: false, message: id.error });
+  }
+  const data = await listingService.getProductsDetails(id.listingId);
+  if (!data.ok) {
+    return res.status(500).json({ ok: false, message: data.message });
+  }
+  return res.status(200).json({ ok: true, data: data.data });
+};
 
 // Shared responder for the endpoints whose status is fixed server-side.
 const respondFixed = async (
@@ -203,4 +215,5 @@ export default {
   setFeatured,
   editListing,
   removeListing,
+  getProductsDetails,
 };

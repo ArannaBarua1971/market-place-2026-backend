@@ -6,6 +6,7 @@ export const product = Router();
 // View all listings across the platform — optional search, filter and sort:
 // ?search=&location=&condition=&status=&minPrice=&maxPrice=&sort=
 product.get("/", listingController.getProducts);
+product.get("/:listingId/details", listingController.getProductsDetails);
 
 // Approved listings only — same params as "/" except ?status= (fixed):
 // ?search=&location=&condition=&minPrice=&maxPrice=&sort=
@@ -16,7 +17,7 @@ product.get("/approvedProducts", listingController.getApprovedProducts);
 product.get("/featuredProducts", listingController.getFeaturedProducts);
 
 // One seller's listings — same optional filters as "/"
-product.get("/:sellerId", listingController.getUserProducts);
+product.get("/:sellerId/seller", listingController.getUserProducts);
 
 // Create a listing (stored as pending until an admin reviews it)
 product.post("/create", listingController.createProduct);

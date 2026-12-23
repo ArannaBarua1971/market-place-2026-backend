@@ -5,7 +5,11 @@ import {
   type ListingCondition,
   type ListingStatus,
 } from "./listing.model.js";
-import type { EditableListingFields, ListingSort } from "./listing.validation.js";
+import type {
+  EditableListingFields,
+  ListingSort,
+} from "./listing.validation.js";
+import { userCollection } from "../users/user.model.js";
 
 interface ProductFilters {
   search?: string;
@@ -156,12 +160,32 @@ const getProducts = async (
   filters: ProductFilters,
 ): Promise<GetProductsResult> => findProducts(filters);
 
+const getProductsDetails = async (id: string) => {
+  try {
+    const res=await productCollection.aggregate([
+      {
+        $match:{
+          _id:new ObjectId(id)
+        }
+      }
+    ]).toArray()
+    return {
+      ok: true,
+      data: res,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      message: "server error",
+    };
+  }
+};
+
 // GET /products/approvedProducts — only approved listings (status is fixed,
 // which is why the controller rejects a ?status= param).
 const getApprovedProducts = async (
   filters: ProductFilters,
-): Promise<GetProductsResult> =>
-  findProducts(filters, { status: "approved" });
+): Promise<GetProductsResult> => findProducts(filters, { status: "approved" });
 
 // GET /products/featuredProducts — listings that are both featured AND approved.
 const getFeaturedProducts = async (
@@ -267,4 +291,5 @@ export default {
   setFeatured,
   updateProduct,
   removeProduct,
+  getProductsDetails,
 };
