@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import orderService from "./order.service.js";
+import type { OrderStatus } from "./order.model.js";
 import {
   parseBuyerId,
   parseCreateOrderBody,
@@ -8,6 +9,7 @@ import {
   parseStatusBody,
   validateOrdersQuery,
 } from "./order.validation.js";
+import { parseSellerId } from "../listings/listing.validation.js";
 
 // POST /orders/create
 const createOrder = async (req: Request, res: Response) => {
@@ -70,63 +72,67 @@ const getBuyerOrder = async (req: Request, res: Response) => {
   }
   return res.status(200).json({ ok: true, data: result.order });
 };
+const getSellerOrder = async (req: Request, res: Response) => {
+  const id = parseSellerId(req.params.sellerId);
+  console.log(id)
+  if ("error" in id) {
+    return res.status(400).json({ ok: false, message: id.error });
+  }
 
-// PATCH /orders/:orderId/status  { status: "confirmed" | ... }
-const updateStatus = async (req: Request, res: Response) => {
+  const result = await orderService.getSellerOrder(id.sellerId);
+  if (!result.ok) {
+    return res.status(500).json({ ok: false, message: result.message });
+  }
+  if (!result.order) {
+    return res.status(404).json({ ok: false, message: "order not found" });
+  }
+  return res.status(200).json({ ok: true, data: result.order });
+};
+
+// PATCH /orders/:orderId/orderStatus — update order status
+// Accepts any valid order status: pending, confirmed, shipped, delivered, cancelled, refunded
+const updateOrderStatus = async (req: Request, res: Response) => {
   const id = parseOrderId(req.params.orderId);
   if ("error" in id) {
     return res.status(400).json({ ok: false, message: id.error });
   }
 
-  const body = parseStatusBody(req.body);
-  if ("error" in body) {
-    return res.status(400).json({ ok: false, message: body.error });
+  const { status } = req.body;
+  const VALID_ORDER_STATUSES = [
+    "pending",
+    "confirmed",
+    "shipped",
+    "delivered",
+    "cancelled",
+    "refunded",
+  ] as const;
+  if (
+    !status ||
+    !VALID_ORDER_STATUSES.includes(status as (typeof VALID_ORDER_STATUSES)[number])
+  ) {
+    return res.status(400).json({
+      ok: false,
+      message: `status must be one of: ${VALID_ORDER_STATUSES.join(", ")}`,
+    });
   }
 
-  const order = await orderService.updateOrderStatus(id.orderId, body.status);
-  if (!order) {
+  const result = await orderService.updateOrderStatus(id.orderId, status as OrderStatus);
+  if (!result.ok) {
+    return res.status(500).json({ ok: false, message: result.message });
+  }
+  if (!result.order) {
     return res.status(404).json({ ok: false, message: "order not found" });
   }
-
-  return res.status(200).json({
-    ok: true,
-    message: `order status set to ${body.status}`,
-    data: order,
-  });
+  return res.status(200).json({ ok: true, data: result.order });
 };
 
-// PATCH /orders/:orderId/payment  { paymentStatus: "paid" | ... }
-const updatePayment = async (req: Request, res: Response) => {
-  const id = parseOrderId(req.params.orderId);
-  if ("error" in id) {
-    return res.status(400).json({ ok: false, message: id.error });
-  }
 
-  const body = parsePaymentBody(req.body);
-  if ("error" in body) {
-    return res.status(400).json({ ok: false, message: body.error });
-  }
-
-  const order = await orderService.updatePaymentStatus(
-    id.orderId,
-    body.paymentStatus,
-  );
-  if (!order) {
-    return res.status(404).json({ ok: false, message: "order not found" });
-  }
-
-  return res.status(200).json({
-    ok: true,
-    message: `payment status set to ${body.paymentStatus}`,
-    data: order,
-  });
-};
 
 export default {
   createOrder,
   getOrders,
   getOrderById,
-  updateStatus,
-  updatePayment,
-  getBuyerOrder
+  getSellerOrder,
+  getBuyerOrder,
+  updateOrderStatus,
 };

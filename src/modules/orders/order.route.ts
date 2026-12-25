@@ -13,11 +13,10 @@ OrderRouter.get("/", orderController.getOrders);
 // One order by its id
 OrderRouter.get("/:orderId", orderController.getOrderById);
 
-// Change an order's status
-OrderRouter.patch("/:orderId/status", orderController.updateStatus);
-
-// Change an order's payment status
-OrderRouter.patch("/:orderId/payment", orderController.updatePayment);
 
 
 OrderRouter.get("/:buyerId/buyer",orderController.getBuyerOrder)
+OrderRouter.get("/:sellerId/seller",orderController.getSellerOrder)
+// Update order status to shipped (PATCH /orders/:orderId/shipped)
+OrderRouter.patch("/:orderId/orderStatus", orderController.updateOrderStatus);
+

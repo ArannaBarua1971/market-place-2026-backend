@@ -57,9 +57,7 @@ export type GetOrdersResult =
   | { ok: false; message: string };
 
 // GET /orders — every order on the platform, optional filters and sort.
-const getOrders = async (
-  filters: OrdersQuery
-) => {
+const getOrders = async (filters: OrdersQuery) => {
   try {
     const filter: Filter<IOrder> = {};
 
@@ -88,9 +86,7 @@ const getOrders = async (
         $options: "i",
       };
 
-      const searchConditions: any[] = [
-        { "productDetails.title": searchRegex },
-      ];
+      const searchConditions: any[] = [{ "productDetails.title": searchRegex }];
 
       if (ObjectId.isValid(search)) {
         searchConditions.push({
@@ -105,9 +101,7 @@ const getOrders = async (
       $match: filter,
     });
 
-    const res = await orderCollection
-      .aggregate(pipeline)
-      .toArray();
+    const res = await orderCollection.aggregate(pipeline).toArray();
 
     return { ok: true, data: res };
   } catch (error) {
@@ -123,7 +117,7 @@ export type GetOrderResult =
 const getOrderById = async (orderId: string) => {
   try {
     const _id = new ObjectId(orderId);
-     const pipeline: any[] = [
+    const pipeline: any[] = [
       {
         $lookup: {
           from: "products",
@@ -135,13 +129,46 @@ const getOrderById = async (orderId: string) => {
       {
         $unwind: "$productDetails",
       },
+      {
+        $lookup: {
+          from: "reviews",
+          let: { buyerId: "$buyerId" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $eq: ["$reviewerId", "$$buyerId"],
+                },
+              },
+            },
+            {
+              $count: "total",
+            },
+          ],
+          as: "reviewCount",
+        },
+      },
+
+      // 4. Extract count
+      {
+        $addFields: {
+          totalReviews: {
+            $ifNull: [{ $arrayElemAt: ["$reviewCount.total", 0] }, 0],
+          },
+        },
+      },
+
+      // 5. Remove temporary field
+      {
+        $project: {
+          reviewCount: 0,
+        },
+      },
     ];
     pipeline.push({
-      $match: { "_id":_id },
+      $match: { _id: _id },
     });
-    const order = await orderCollection
-      .aggregate(pipeline)
-      .toArray();
+    const order = await orderCollection.aggregate(pipeline).toArray();
     return { ok: true, order };
   } catch (error) {
     return { ok: false, message: "server error" };
@@ -151,7 +178,77 @@ const getBuyerOrder = async (buyerId: string) => {
   try {
     const _id = new ObjectId(buyerId);
 
-     const pipeline: any[] = [
+    const pipeline: any[] = [
+      // 1. Filter buyer orders first
+      {
+        $match: { buyerId: _id },
+      },
+
+      // 2. Get product details
+      {
+        $lookup: {
+          from: "products",
+          localField: "listingId",
+          foreignField: "_id",
+          as: "productDetails",
+        },
+      },
+
+      {
+        $unwind: "$productDetails",
+      },
+
+      // 3. Count reviews written by this buyer
+      {
+        $lookup: {
+          from: "reviews",
+          let: { buyerId: "$buyerId" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $eq: ["$reviewerId", "$$buyerId"],
+                },
+              },
+            },
+            {
+              $count: "total",
+            },
+          ],
+          as: "reviewCount",
+        },
+      },
+
+      // 4. Extract count
+      {
+        $addFields: {
+          totalReviews: {
+            $ifNull: [{ $arrayElemAt: ["$reviewCount.total", 0] }, 0],
+          },
+        },
+      },
+
+      // 5. Remove temporary field
+      {
+        $project: {
+          reviewCount: 0,
+        },
+      },
+    ];
+
+    const order = await orderCollection.aggregate(pipeline).toArray();
+
+    return { ok: true, order };
+  } catch (error) {
+    console.error(error);
+    return { ok: false, message: "server error" };
+  }
+};
+const getSellerOrder = async (sellerId: string) => {
+  try {
+    const _id = new ObjectId(sellerId);
+
+    const pipeline: any[] = [
       {
         $lookup: {
           from: "products",
@@ -161,57 +258,85 @@ const getBuyerOrder = async (buyerId: string) => {
         },
       },
       {
+        $lookup: {
+          from: "user",
+          let: { buyerId: "$buyerId" },
+          pipeline: [
+            {
+              $match: {
+                $expr: { $eq: ["$_id", "$$buyerId"] },
+              },
+            },
+            {
+              $project: {
+                _id: 1,
+                name: 1,
+                email: 1,
+              },
+            },
+          ],
+          as: "buyerDetails",
+        },
+      },
+      {
         $unwind: "$productDetails",
+      },
+      {
+        $unwind: "$buyerDetails",
       },
     ];
     pipeline.push({
-      $match: { "buyerId":_id },
+      $match: { sellerId: _id },
     });
 
-    const order = await orderCollection
-      .aggregate(pipeline)
-      .toArray();
+    const order = await orderCollection.aggregate(pipeline).toArray();
     return { ok: true, order };
   } catch (error) {
     return { ok: false, message: "server error" };
   }
 };
 
-// PATCH /orders/:orderId/status — move an order along its lifecycle
-// (explicit status, so retries are idempotent).
-const updateOrderStatus = async (
-  orderId: string,
-  status: OrderStatus,
-): Promise<IOrder | null> => {
-  const _id = new ObjectId(orderId);
-  const result = await orderCollection.updateOne(
-    { _id },
-    { $set: { status, updatedAt: new Date() } },
-  );
-  if (result.matchedCount === 0) return null;
-  return orderCollection.findOne({ _id });
-};
+const updateOrderStatus = async (orderId: string, status: OrderStatus) => {
+  try {
+    const orderUpdate = await orderCollection.updateOne(
+      { _id: new ObjectId(orderId) },
+      {
+        $set: {
+          status,
+          updatedAt: new Date(),
+        },
+      },
+    );
 
-// PATCH /orders/:orderId/payment — record how the payment went
-// (explicit status, so retries are idempotent).
-const updatePaymentStatus = async (
-  orderId: string,
-  paymentStatus: PaymentStatus,
-): Promise<IOrder | null> => {
-  const _id = new ObjectId(orderId);
-  const result = await orderCollection.updateOne(
-    { _id },
-    { $set: { paymentStatus, updatedAt: new Date() } },
-  );
-  if (result.matchedCount === 0) return null;
-  return orderCollection.findOne({ _id });
+    if (orderUpdate.modifiedCount === 0) {
+      return {
+        ok: false,
+        message: "Order not found or status unchanged",
+      };
+    }
+
+    const updatedOrder = await orderCollection.findOne({
+      _id: new ObjectId(orderId),
+    });
+
+    return {
+      ok: true,
+      message: "Order status updated",
+      order: updatedOrder,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      message: "Server error",
+    };
+  }
 };
 
 export default {
   createOrder,
   getOrders,
   getOrderById,
+  getSellerOrder,
+  getBuyerOrder,
   updateOrderStatus,
-  updatePaymentStatus,
-  getBuyerOrder
 };

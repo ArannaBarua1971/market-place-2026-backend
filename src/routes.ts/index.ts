@@ -5,6 +5,7 @@ import { UserRouter } from "../modules/users/user.route.js";
 import { SellerApplicationRouter } from "../modules/seller-applications/seller-application.route.js";
 import { OrderRouter } from "../modules/orders/order.route.js";
 import { PaymentRouter } from "../modules/payments/payment.route.js";
+import { ReviewRouter } from "../modules/reviews/review.route.js";
 export const apiRouter=Router()
 
 apiRouter.use("/products",product);
@@ -13,3 +14,4 @@ apiRouter.use("/users",UserRouter);
 apiRouter.use("/seller-applications",SellerApplicationRouter);
 apiRouter.use("/orders",OrderRouter);
 apiRouter.use("/payment",PaymentRouter);
+apiRouter.use("/reviews",ReviewRouter)
