@@ -2,6 +2,7 @@ import express, { type Request, type Response } from "express"
 import cors from "cors"
 import { apiRouter } from "./routes.ts/index.js";
 import stripe from "stripe";
+import "dotenv/config"
 const app = express()
 export const port = 5000
 
