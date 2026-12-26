@@ -1,5 +1,6 @@
 import { Router } from "express";
 import listingController from "./listing.controller.js";
+import authorize from "../../middleware/authorize.js";
 
 export const product = Router();
 
@@ -17,19 +18,19 @@ product.get("/approvedProducts", listingController.getApprovedProducts);
 product.get("/featuredProducts", listingController.getFeaturedProducts);
 
 // One seller's listings — same optional filters as "/"
-product.get("/:sellerId/seller", listingController.getUserProducts);
+product.get("/:sellerId/seller",authorize("seller"), listingController.getUserProducts);
 
 // Create a listing (stored as pending until an admin reviews it)
-product.post("/create", listingController.createProduct);
+product.post("/create", authorize("seller"), listingController.createProduct);
 
 // Admin: approve or reject a pending listing
-product.patch("/:listingId/review", listingController.reviewListing);
+product.patch("/:listingId/review", authorize("admin"), listingController.reviewListing);
 
 // Admin: feature or unfeature a listing
-product.patch("/:listingId/feature", listingController.setFeatured);
+product.patch("/:listingId/feature", authorize("admin"), listingController.setFeatured);
 
 // Seller: edit a listing's content (title, description, images, price, …)
-product.patch("/:listingId", listingController.editListing);
+product.patch("/:listingId", authorize("seller"), listingController.editListing);
 
 // Admin: remove an inappropriate listing
-product.delete("/:listingId", listingController.removeListing);
+product.delete("/:listingId", authorize("seller", "admin"), listingController.removeListing);
