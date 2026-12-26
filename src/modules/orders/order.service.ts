@@ -132,12 +132,15 @@ const getOrderById = async (orderId: string) => {
       {
         $lookup: {
           from: "reviews",
-          let: { buyerId: "$buyerId" },
+          let: { buyerId: "$buyerId", orderId: "$_id" },
           pipeline: [
             {
               $match: {
                 $expr: {
-                  $eq: ["$reviewerId", "$$buyerId"],
+                  $and: [
+                    { $eq: ["$reviewerId", "$$buyerId"] },
+                    { $eq: ["$orderId", "$$orderId"] },
+                  ],
                 },
               },
             },
@@ -202,12 +205,15 @@ const getBuyerOrder = async (buyerId: string) => {
       {
         $lookup: {
           from: "reviews",
-          let: { buyerId: "$buyerId" },
+          let: { buyerId: "$buyerId",orderId:"$_id" },
           pipeline: [
             {
               $match: {
                 $expr: {
-                  $eq: ["$reviewerId", "$$buyerId"],
+                  $and: [
+                    { $eq: ["$reviewerId", "$$buyerId"] },
+                    { $eq: ["$orderId", "$$orderId"] },
+                  ],
                 },
               },
             },

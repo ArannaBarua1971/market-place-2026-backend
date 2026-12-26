@@ -74,7 +74,30 @@ const getReviewByOrderId = async (
   });
 };
 
+export type GetReviewsByReviewerResult =
+  | { ok: true; reviews: Review[] }
+  | { ok: false; message: string };
+
+// GET /reviews/:reviewerId/reviewer — every review written by a reviewer,
+// newest first. A reviewer leaves at most one review per order.
+const getReviewsByReviewerId = async (
+  reviewerId: string
+): Promise<GetReviewsByReviewerResult> => {
+  try {
+    const reviews = await reviewCollection
+      .find({ reviewerId: new ObjectId(reviewerId) })
+      .sort({ createdAt: -1 })
+      .toArray();
+
+    return { ok: true, reviews };
+  } catch (error) {
+    console.error(error);
+    return { ok: false, message: "server error" };
+  }
+};
+
 export default {
   createReview,
   getReviewByOrderId,
+  getReviewsByReviewerId,
 };
