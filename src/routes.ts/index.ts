@@ -7,6 +7,7 @@ import { OrderRouter } from "../modules/orders/order.route.js";
 import { PaymentRouter } from "../modules/payments/payment.route.js";
 import { ReviewRouter } from "../modules/reviews/review.route.js";
 import { overviewRouter } from "../modules/overview/overview.route.js";
+import { chatBotRouter } from "../modules/ai/ai.route.js";
 export const apiRouter=Router()
 
 apiRouter.use("/products",product);
@@ -17,3 +18,4 @@ apiRouter.use("/orders",OrderRouter);
 apiRouter.use("/payment",PaymentRouter);
 apiRouter.use("/reviews",ReviewRouter)
 apiRouter.use("/overview",overviewRouter)
+apiRouter.use("/ai",chatBotRouter)
