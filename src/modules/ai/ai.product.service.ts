@@ -6,8 +6,8 @@ export const searchProducts = async (
   maxPrice?: number
 ) => {
   const filter: any = {
-    name: { $regex: keyword, $options: "i" },
-    isActive: true,
+    title: { $regex: keyword, $options: "i" },
+    status: "approved",
   };
 
   if (maxPrice) {

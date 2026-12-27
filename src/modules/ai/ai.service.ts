@@ -5,8 +5,10 @@ import { aiTools } from "./ai.tools.js";
 
 const config = {
   tools: aiTools,
-  systemInstruction:
+  systemInstruction: [
     "You are a polite online marketplace assistant. Never invent product information.",
+    "price in taka only not doller",
+  ],
 };
 
 const chat = async (model: string, message: string) => {
@@ -14,15 +16,18 @@ const chat = async (model: string, message: string) => {
   const first = await ai.models.generateContent({ model, contents, config });
   if (!first.functionCalls?.length) return first.text;
 
-  const parts:any = await Promise.all(
+  const parts: any = await Promise.all(
     first.functionCalls.map(async ({ id, name, args }) => {
-      const { keyword, maxPrice } = args as { keyword: string; maxPrice?: number };
+      const { keyword, maxPrice } = args as {
+        keyword: string;
+        maxPrice?: number;
+      };
       const response =
         name === "searchProducts"
           ? { products: await searchProducts(keyword, maxPrice) }
           : { error: "Unknown function" };
       return { functionResponse: { id, name, response } };
-    })
+    }),
   );
 
   contents.push(first.candidates![0]!.content!, { role: "user", parts });
