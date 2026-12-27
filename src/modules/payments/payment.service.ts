@@ -46,7 +46,6 @@ const paymentSuccess = async (data: IPayment) => {
       message: "Payment successful",
     };
   } catch (error) {
-    console.error("Payment service error:", error);
 
     return {
       ok: false,

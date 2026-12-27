@@ -246,7 +246,6 @@ const getBuyerOrder = async (buyerId: string) => {
 
     return { ok: true, order };
   } catch (error) {
-    console.error(error);
     return { ok: false, message: "server error" };
   }
 };
